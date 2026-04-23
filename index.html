@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Saatlik Takip Sistemi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧴</text></svg>">
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      margin: 0;
+      padding: 0;
+      color: white;
+    }
+
+    .topbar {
+      background: #1e293b;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .title {
+      font-weight: bold;
+      color: #38bdf8;
+      font-size: 16px;
+    }
+
+    .clock {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    .box {
+      max-width: 420px;
+      margin: 40px auto;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    h2 {
+      text-align: center;
+      color: #38bdf8;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 15px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background: #38bdf8;
+      border: none;
+      border-radius: 8px;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+      transform: scale(1.02);
+    }
+
+    button:disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+
+    .row {
+      background: #334155;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #toast {
+      visibility: hidden;
+      min-width: 200px;
+      background-color: #22c55e;
+      color: white;
+      text-align: center;
+      border-radius: 8px;
+      padding: 12px;
+      position: fixed;
+      z-index: 999;
+      left: 50%;
+      bottom: 30px;
+      transform: translateX(-50%);
+      font-weight: bold;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    #toast.show {
+      visibility: visible;
+      animation: fadein 0.3s, fadeout 0.3s 1.7s;
+    }
+
+    @keyframes fadein {
+      from { bottom: 0; opacity: 0; }
+      to { bottom: 30px; opacity: 1; }
+    }
+
+    @keyframes fadeout {
+      from { opacity: 1; }
+      to { opacity: 0; bottom: 0; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <div class="title">Üretim Takip Sistemi</div>
+  <div class="clock" id="clock"></div>
+</div>
+
+<div id="loginBox" class="box">
+  <h2>Giriş Paneli</h2>
+  <div class="subtitle">Üretim Takip Sistemi</div>
+
+  <input type="password" id="password" placeholder="Şifre">
+  <button onclick="login()">Giriş Yap</button>
+
+  <p id="error"></p>
+</div>
+
+<div id="app" class="box hidden">
+
+  <h2>Ürün Girişi</h2>
+  <div class="subtitle">Saatlik Kayıt Ekranı</div>
+
+  <select id="operator">
+    <option>Gündüz Vardiyası</option>
+    <option>Gece Vardiyası</option>
+  </select>
+
+  <select id="time">
+    <option>08:30 – 10:30</option>
+    <option>10:45 – 12:30</option>
+    <option>13:00 – 15:30</option>
+    <option>15:45 – 17:30</option>
+    <option>17:30 – 02:30</option>
+  </select>
+
+  <h3 style="color:#38bdf8;">Ürünler</h3>
+
+  <div id="rows">
+    <div class="row">
+      <input type="text" class="urun" placeholder="Ürün">
+      <input type="number" class="litre" placeholder="Litre">
+      <input type="text" class="kazan" placeholder="Kazan">
+      <!-- ✔ EKLENDİ -->
+      <input type="number" class="alkol" placeholder="Alkol (%)">
+    </div>
+  </div>
+
+  <button onclick="addRow()">+ Satır Ekle</button>
+  <button id="saveBtn" onclick="sendData()">Kaydet</button>
+  <button type="button" onclick="removeRow(this)" style="background:#ef4444;color:white;margin-top:5px;">Sil</button>
+</div>
+
+<div id="toast">✔ Kayıt Başarılı</div>
+
+<script>
+
+let isSending = false;
+
+// saat
+setInterval(() => {
+  document.getElementById("clock").innerText = new Date().toLocaleTimeString("tr-TR");
+}, 1000);
+
+// login
+function login(){
+  if(document.getElementById("password").value==="ym2026"){
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+  } else {
+    document.getElementById("error").innerText="Hatalı şifre!";
+  }
+}
+
+// satır ekle
+function addRow(){
+  let div=document.createElement("div");
+  div.className="row";
+  div.innerHTML=`
+    <input type="text" class="urun" placeholder="Ürün">
+    <input type="number" class="litre" placeholder="Litre">
+    <input type="text" class="kazan" placeholder="Kazan">
+    <input type="number" class="alkol" placeholder="Alkol (%)">
+    <button type="button" onclick="removeRow(this)" style="background:#ef4444;color:white;margin-top:5px;">Sil</button>
+  `;
+  document.getElementById("rows").appendChild(div);
+}
+
+// gönder
+function sendData(){
+
+  if(isSending) return;
+
+  isSending = true;
+
+  const btn = document.getElementById("saveBtn");
+  btn.disabled = true;
+  btn.innerText = "Gönderiliyor...";
+
+  let urunler=document.getElementsByClassName("urun");
+  let litreler=document.getElementsByClassName("litre");
+  let kazanlar=document.getElementsByClassName("kazan");
+  let alkoller=document.getElementsByClassName("alkol");
+
+  let data=[];
+
+  for(let i=0;i<urunler.length;i++){
+    if(urunler[i].value===""||litreler[i].value===""){
+      alert("Ürün ve litre boş olamaz!");
+      resetBtn();
+      return;
+    }
+
+    data.push({
+      urun:urunler[i].value,
+      litre:litreler[i].value,
+      kazan:kazanlar[i].value,
+      alkol:alkoller[i].value
+    });
+  }
+
+  fetch("https://script.google.com/macros/s/AKfycbxDC_U0a9CmRLVCkYeM2HQThaNwyjobQZrbRiIhz4jV3GaaME-19mbNXKXcWxn2ruZpWA/exec",{
+    method:"POST",
+    body:JSON.stringify({
+      operator:document.getElementById("operator").value,
+      time:document.getElementById("time").value,
+      data:data
+    })
+  })
+  .then(()=> {
+    showToast();
+    clearForm();
+  })
+  .catch(()=> alert("Gönderim hatası!"))
+  .finally(()=> resetBtn());
+}
+
+function removeRow(btn) {
+  const row = btn.parentElement;
+
+  // en az 1 satır kalsın
+  if (document.querySelectorAll(".row").length === 1) {
+    alert("En az 1 satır olmalı!");
+    return;
+  }
+
+  row.remove();
+}
+
+// reset
+function resetBtn(){
+  isSending=false;
+  const btn=document.getElementById("saveBtn");
+  btn.disabled=false;
+  btn.innerText="Kaydet";
+}
+
+// toast
+function showToast(){
+  let t=document.getElementById("toast");
+  t.className="show";
+  setTimeout(()=> t.className="",2000);
+}
+
+// temizle
+function clearForm(){
+  document.querySelectorAll(".urun,.litre,.kazan,.alkol").forEach(i=> i.value="");
+}
+
+document.getElementById("password").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") login();
+});
+
+</script>
+
+</body>
+</html>
